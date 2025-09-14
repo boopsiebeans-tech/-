@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>🔍 فحص الروابط</title>
+  <!-- أيقونة صغيرة للصفحة -->
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/609/609803.png">
+  <style>
+    body {
+      font-family: "Cairo", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: #fff;
+      padding: 35px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      width: 420px;
+      text-align: center;
+      animation: fadeIn 1s ease;
+      position: relative;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0; transform: scale(0.9);}
+      to {opacity: 1; transform: scale(1);}
+    }
+    .logo {
+      width: 90px;
+      margin-bottom: 15px;
+      animation: float 2s infinite ease-in-out;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+      100% { transform: translateY(0px); }
+    }
+    h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    input {
+      width: 90%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    input:focus {
+      border-color: #764ba2;
+      outline: none;
+      box-shadow: 0 0 8px rgba(118, 75, 162, 0.5);
+    }
+    button {
+      padding: 12px 25px;
+      border: none;
+      background: #667eea;
+      color: white;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #5646c2;
+      transform: scale(1.05);
+    }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+    .safe {
+      background: #e0f8e9;
+      color: #2e7d32;
+      border: 2px solid #2e7d32;
+    }
+    .danger {
+      background: #fde0e0;
+      color: #c62828;
+      border: 2px solid #c62828;
+    }
+    .loading {
+      margin-top: 15px;
+      color: #555;
+      font-size: 14px;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% {opacity: 0.3;}
+      50% {opacity: 1;}
+      100% {opacity: 0.3;}
+    }
+    .footer {
+      margin-top: 25px;
+      font-size: 14px;
+      color: #555;
+    }
+    .footer a {
+      text-decoration: none;
+      color: #0088cc;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .footer img {
+      width: 18px;
+      height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- شعار -->
+    <img src="https://cdn-icons-png.flaticon.com/512/281/281769.png" alt="logo" class="logo">
+    <h2>🔍 فحص الروابط</h2>
+    
+    <input type="text" id="url" placeholder="أدخل الرابط هنا">
+    <br>
+    <button onclick="checkUrl()">فحص الرابط</button>
+    
+    <div id="loading" class="loading" style="display:none;">⏳ جاري الفحص...</div>
+    <div class="result" id="result"></div>
+
+    <div class="footer">
+      مطور الموقع  
+      <a href="https://t.me/AGRzb" target="_blank">
+        <img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram"> @AGRzb
+      </a>
+    </div>
+  </div>
+
+  <script>
+    async function checkUrl() {
+      let url = document.getElementById("url").value;
+      let resultBox = document.getElementById("result");
+      let loading = document.getElementById("loading");
+
+      resultBox.style.display = "none";
+      loading.style.display = "block";
+
+      if (!url) {
+        loading.style.display = "none";
+        resultBox.innerHTML = "⚠️ الرجاء إدخال رابط.";
+        resultBox.className = "result danger";
+        resultBox.style.display = "block";
+        return;
+      }
+
+      // 🔑 مفتاح API من VirusTotal
+      let apiKey = "125d44463228a12f90f58b0cd9bb9cf85689fd10ae0aba985c027bf86318e808";
+
+      try {
+        // إرسال الرابط للتحليل
+        let submit = await fetch("https://www.virustotal.com/api/v3/urls", {
+          method: "POST",
+          headers: { "x-apikey": apiKey, "Content-Type": "application/x-www-form-urlencoded" },
+          body: "url=" + encodeURIComponent(url)
+        });
+
+        let submitData = await submit.json();
+        if (!submitData.data || !submitData.data.id) {
+          loading.style.display = "none";
+          resultBox.innerHTML = "⚠️ خطأ في إرسال الرابط.";
+          resultBox.className = "result danger";
+          resultBox.style.display = "block";
+          return;
+        }
+
+        let urlId = submitData.data.id;
+
+        // جلب تقرير الفحص
+        let report = await fetch("https://www.virustotal.com/api/v3/analyses/" + urlId, {
+          method: "GET",
+          headers: { "x-apikey": apiKey }
+        });
+
+        let reportData = await report.json();
+        let stats = reportData.data.attributes.stats;
+
+        loading.style.display = "none";
+
+        if (stats.malicious > 0) {
+          resultBox.innerHTML = `❌ الرابط غير آمن`;
+          resultBox.className = "result danger";
+        } else {
+          resultBox.innerHTML = `✅ الرابط آمن`;
+          resultBox.className = "result safe";
+        }
+        resultBox.style.display = "block";
+
+      } catch (e) {
+        loading.style.display = "none";
+        resultBox.innerHTML = "⚠️ خطأ: " + e.message;
+        resultBox.className = "result danger";
+        resultBox.style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>
